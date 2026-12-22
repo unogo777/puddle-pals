@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5dd8fc">
-<meta name="description" content="Join Peppa, George, Daddy Pig and Mummy Pig on their way to a picnic. A family fan game with read-aloud challenges for ages 4 and 8.">
+<meta name="description" content="Five family fan games for 1 to 4 players with Peppa, George, Daddy Pig and Mummy Pig. Choose an age 4 or age 8 challenge for each player.">
 <link rel="icon" type="image/png" href="assets/peppa.png">
-<title>Peppa Pig • Picnic Dash</title>
+<title>Peppa Pig • Picnic Dash and Friends | 5 family games</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="games.css">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -46,8 +47,12 @@
   <div class="paper" id="start">
    <h2>How many players?</h2>
    <div id="counts" role="group" aria-label="Number of players"></div>
-   <button class="go" id="next"><svg class="ico"><use href="#i-play"/></svg>Let's play!</button>
+   <button class="go" id="next"><svg class="ico"><use href="#i-play"/></svg>Pick a game</button>
   </div>
+ </section>
+ <section id="gallery" hidden aria-label="Choose a game">
+  <h2>Pick a game!</h2>
+  <div id="games"></div>
  </section>
  <section id="setup" class="centered" hidden aria-label="Player settings">
   <div class="paper sheet">
@@ -59,6 +64,22 @@
    </div>
    <div id="modeNote"></div>
    <button id="begin" class="go">Start game <svg class="ico"><use href="#i-arrow"/></svg></button>
+  </div>
+ </section>
+ <section id="mini" hidden aria-label="Play together">
+  <div id="miniHead">
+   <h2 id="miniName"></h2>
+   <div id="miniTurn" aria-live="polite"></div>
+   <span id="miniStars"></span>
+   <button id="miniHear" class="tool" aria-label="Hear instructions again"><svg class="ico"><use href="#i-replay"/></svg></button>
+  </div>
+  <div id="miniStage"></div>
+  <div id="prize" hidden>
+   <div class="paper" role="group" aria-label="Star earned">
+    <svg class="ico"><use href="#i-star"/></svg>
+    <h2 id="cheer" aria-live="polite"></h2>
+    <button id="miniNext" class="go"></button>
+   </div>
   </div>
  </section>
  <section id="game" hidden aria-label="Picnic trail">
@@ -80,7 +101,7 @@
    </div>
    <div class="row">
     <button class="go" id="again"><svg class="ico"><use href="#i-play"/></svg>Play again</button>
-    <button class="secondary" id="edit">Change players</button>
+    <button class="secondary" id="edit">All games</button>
    </div>
   </div>
  </section>
@@ -91,6 +112,11 @@
 <script src="speech.js"></script>
 <script src="audio.js"></script>
 <script src="questions.js"></script>
+<script src="library.js"></script>
+<script src="pairs.js"></script>
+<script src="pond.js"></script>
+<script src="dino.js"></script>
+<script src="shop.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

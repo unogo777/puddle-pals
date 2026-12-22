@@ -10,6 +10,9 @@
  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
  const pick = items => items[Math.floor(Math.random()*items.length)];
  const names = ['Peppa','George','Daddy Pig','Mummy Pig'];
+ const library=window.PicnicLibrary;
+ let game='dash', miniData, miniIndex=0, discard;
+ const goal=()=>game==='pairs'?8:(count===1?4:count===2?6:count*2);
  const roster = names.map((_,i)=>({name:'',id:i, level:i%2 ? 'big':'little'}));
  const playerName = p => p.name.trim() || names[p.id];
  const players = () => roster.slice(0,count);
@@ -31,13 +34,14 @@
  }
  function change(to){
    audio.stopSpeech();
+   if(screen==='mini')clearPuzzle();
    screen=to;
    $('world').dataset.screen=to;
-   for (const id of ['home','setup','game','finish']) $(id).hidden=id!==to;
+   for (const id of ['home','gallery','setup','game','mini','finish']) $(id).hidden=id!==to;
    $(to).scrollTop=0;
    $('back').hidden=to==='home';
    $('rules').hidden=to==='finish';
-   tool($('back'),to==='setup'?'back':'home',to==='setup'?'Change player count':'Go home');
+   tool($('back'),['setup','gallery'].includes(to)?'back':'home',to==='setup'?'All games':to==='gallery'?'Change player count':'Go home');
  }
  function home(){
    generation++;
@@ -46,7 +50,7 @@
  }
  function setup(){
    change('setup');
-   $('setupTitle').textContent=count===1?'Pick your character':'Pick your characters';
+   $('setupTitle').textContent=library[game].name;
    $('players').innerHTML=players().map((p,i)=>
      '<div class="player p'+p.id+'"><button class="avatar" aria-label="Player '+(i+1)+', choose character. Current choice: '+names[p.id]+'">'+pig(p.id)+icon('swap')+'</button>'+
      '<label>Player '+(i+1)+'<input maxlength="10" aria-label="Player '+(i+1)+' name" placeholder="'+names[p.id]+'" autocomplete="off" spellcheck="false" value="'+escape(p.name)+'"></label>'+
@@ -93,7 +97,11 @@
    focus(dlg.querySelector('[aria-pressed="true"]'));
  }
  function showMode(){
-   $('modes').hidden=count===1;
+   $('modes').hidden=count===1||game!=='dash';
+   if(game!=='dash'){
+     $('modeNote').textContent=library[game].goal+(count===1?'':' together')+'! Earn '+goal()+' stars.';
+     return;
+   }
    all('#modes button').forEach(b=>pressed(b,style===b.dataset.mode));
    $('modeNote').textContent=count===1?'Can you get to the picnic in 9 rolls?':team()?'Take turns on one trail. Reach the picnic together!':'First to the picnic wins. Everyone gets equal turns.';
  }
@@ -104,15 +112,28 @@
    audio.effect('pop');
  });
  all('#modes button').forEach(btn=>btn.onclick=()=>{style=btn.dataset.mode;showMode()});
- $('next').onclick=setup;
+ $('games').innerHTML=Object.entries(library).map(([key,item])=>
+   '<button data-game="'+key+'">'+item.art+'<span>'+item.name+'<small>'+item.tag+'</small></span>'+
+    (key==='dash'?'<span class="dashFamily">'+pig(0)+pig(1)+'</span>':'')+'</button>').join('');
+ function gallery(){
+   change('gallery');
+   speak('Pick a game!');
+   focus($('games').querySelector('[data-game="'+game+'"]'));
+ }
+ all('#games button').forEach(btn=>btn.onclick=()=>{
+   game=btn.dataset.game;
+   setup();
+   focus($('players').querySelector('.avatar'));
+ });
+ $('next').onclick=gallery;
  $('begin').onclick=start;
  $('roll').onclick=roll;
- $('back').onclick=()=>screen==='game'?showPopup(true):home();
+ $('back').onclick=()=>['game','mini'].includes(screen)?showPopup(true):screen==='setup'?gallery():home();
  $('rules').onclick=()=>showPopup(false);
  document.addEventListener('click',e=>{
    if(!e.target.closest('button'))return;
    audio.unlock();
-   if(!e.target.closest('.answer,#begin,#roll,#counts,.avatar,#sound'))audio.effect('tap');
+   if(!e.target.closest('.answer,#begin,#roll,#counts,.avatar,#sound,#miniStage'))audio.effect('tap');
  },true);
  $('sound').onclick=()=>{
    sound=!sound;
@@ -133,15 +154,18 @@
  function showPopup(leave){
    const dlg=$('popup');
    audio.stopSpeech();
+   const browsing=screen==='home'||screen==='gallery';
+   const guide=browsing?[
+     'Choose 1 to 4 players. Pick a game, then tap a face to choose Peppa, George, Daddy Pig or Mummy Pig.',
+     'Pick Age 4 or Age 8 for each player. The levels can be different, even on the same team.',
+     'Roll the die in Picnic Dash, match cards, solve dinosaur clues, connect streams or shop for snacks.',
+     'Tap the book in a game for its rules. For spoken instructions, turn on sound and tap the round arrow.'
+   ]:library[game].guide;
    dlg.innerHTML='<button class="dismiss" aria-label="Close">'+icon('close')+'</button>'+
     (leave?'<h2 id="popupTitle">Leave the game?</h2><p>Your current game will end.</p><div class="row"><button class="secondary" id="exit">Go home</button><button class="go">Keep playing</button></div>':
-    '<h2 id="popupTitle">How to play</h2><div class="guide">'+[
-      'Tap a face to choose Peppa, George, Daddy Pig or Mummy Pig. Pick Age 4 or Age 8 for each player.',
-      'Roll the die and count 1, 2 or 3 hops. Solve a challenge to earn a star. Try again if you need a hint!',
-      'On a muddy puddle, pop three bubbles from smallest to biggest for a bonus hop.',
-      'Race to 18 with equal turns, or team up on one trail. Go solo and try to finish in 9 rolls or fewer.'
-    ].map((s,i)=>'<div><b>'+(i+1)+'</b><span>'+s+'</span></div>').join('')+
-    '</div><label class="voice"><input type="checkbox" id="voice" '+(readAloud?'checked':'')+'>'+(audio.voiceAvailable()?'Read questions aloud'+(sound?'':' (sound muted)'):'Read aloud unavailable on this device')+'</label><button class="go">Got it! '+icon('check')+'</button>');
+    '<h2 id="popupTitle">'+(browsing?'How to play':library[game].name)+'</h2><div class="guide">'+
+    guide.map((s,i)=>'<div><b>'+(i+1)+'</b><span>'+s+'</span></div>').join('')+
+    '</div><label class="voice"><input type="checkbox" id="voice" '+(readAloud?'checked':'')+'>'+(audio.voiceAvailable()?'Read aloud'+(sound?'':' (sound muted)'):'Read aloud unavailable on this device')+'</label><button class="go">Got it! '+icon('check')+'</button>');
    if(leave)$('exit').onclick=()=>{dlg.close();home()};
    else {
      $('voice').disabled=!audio.voiceAvailable();
@@ -197,12 +221,81 @@
    generation++;
    current=0;round=1;
    roster.forEach((p,i)=>Object.assign(p,{stars:0,pos:0,cards:0,offset:i%order.length}));
-   change('game');
    $('picnic').loading='eager';
+   if(game!=='dash'){
+     miniData={};
+     miniIndex=0;
+     change('mini');
+     audio.effect('start');
+     puzzle();
+     return;
+   }
+   change('game');
    $('roll').querySelector('.dice').classList.remove('roll');
    audio.effect('start');
    drawMap();
    turn();
+ }
+ function clearPuzzle(){
+   generation++;
+   discard?.();
+   discard=null;
+   $('miniStage').replaceChildren();
+   $('prize').hidden=true;
+   $('miniStage').inert=false;
+   $('miniNext').onclick=$('miniHear').onclick=null;
+ }
+ function puzzle(){
+   clearPuzzle();
+   phase='playing';
+   const id=generation, p=actor(), item=library[game];
+   const text=game==='shop'&&p.level==='little'?'Fill the basket with the snacks in the picture. Tap a snack to pack it!':item.say;
+   const renderStars=()=>$('miniStars').innerHTML=icon('star')+miniIndex+' / '+goal();
+   $('miniName').textContent=item.name;
+   $('miniTurn').innerHTML=pig(p.id)+'<span>'+escape(playerName(p))+'</span>’s turn';
+   renderStars();
+   $('miniHear').hidden=!audio.voiceAvailable();
+   $('miniHear').onclick=()=>{
+     if(!sound)$('sound').click();
+     audio.setVoice(true);
+     audio.speak(text);
+   };
+   const next=$('miniNext');
+   function done({message}){
+     if(id!==generation||phase!=='playing')return;
+     phase='prize';
+     miniIndex++;
+     p.stars++;
+     renderStars();
+     const last=miniIndex===goal(), following=(current+1)%count;
+     $('cheer').textContent=message||'Well done!';
+     $('prize').hidden=false;
+     $('miniStage').inert=true;
+     next.innerHTML=(last?'See results':count===1?'Keep going':pig(roster[following].id)+'<span>'+escape(playerName(roster[following]))+'’s turn</span>')+icon('arrow');
+     audio.effect('star');
+     burst($('cheer'));
+     const fallback=game==='pairs'?'You found a pair!':game==='dino'?'You found the dinosaur!':'Well done!';
+     speak(message||fallback,[window.PuddleClips?.[message]?message:fallback]);
+     next.onclick=()=>{
+       if(id!==generation||phase!=='prize')return;
+       if(last){
+         results(count===1?'You made it!':'Team picnic!',miniIndex+' '+item.unit+'!',players());
+         return;
+       }
+       current=following;
+       if(!current)round++;
+       puzzle();
+     };
+     if(!$('popup').open)focus(next);
+   }
+   discard=window.PicnicModes[game]({
+     root:$('miniStage'),player:{id:p.id,name:playerName(p),level:p.level},
+     turn:miniIndex,round,count,data:miniData,sound:audio.effect,
+     say:line=>{if(id===generation && phase==='playing')speak(line)},done
+   });
+   const announcement=playerName(p)+'’s turn.';
+   speak(announcement+' '+text,[p.name.trim()?'Your turn.':announcement,text]);
+   focus($('miniHear'));
  }
  function turn(){
    phase='ready';
@@ -410,19 +503,22 @@
  }
  function willEnd(){return (team() || current===count-1) && players().some(p=>p.pos>=end)}
  function finish(){
-   phase='finished';
-   change('finish');
    const winners=team()?players():players().filter(p=>p.pos>=end);
    const title=count===1?'You made it!':team()?'Team picnic!':winners.length>1?'A tie!':playerName(winners[0])+' wins!';
    const stars=players().reduce((n,p)=>n+p.stars,0);
    const note=count===1?(round<=9?'You beat the challenge in '+round+' rolls!':'You made it in '+round+' rolls. Try for 9 next time!'):
      team()?'You reached the picnic together in '+stars+' rolls!':
      winners.length>1?'You reached the picnic in the same round!':'You collected '+stars+' stars together!';
+   results(title,note,winners);
+ }
+ function results(title,note,winners){
+   phase='finished';
+   change('finish');
    $('resultTitle').textContent=title;
    $('resultNote').textContent=note;
    $('tally').innerHTML=players().map(p=>score(p,winners.includes(p))).join('');
    $('again').onclick=start;
-   $('edit').onclick=home;
+   $('edit').onclick=gallery;
    audio.effect('finish');
    burst($('finish').querySelector('h2'));
    speak(title+' '+note,[winners.length===1 && count>1?'Picnic time!':title]);

@@ -716,5 +716,22 @@ window.PuddleClips={
  "The sunflower comes at the end of each group of 3.": "clips/715.mp3",
  "Repeat this row. Which animal is 13th?": "clips/716.mp3",
  "The 12th animal is the last in its group.": "clips/717.mp3",
- "After 4 groups we start again with a fish.": "clips/718.mp3"
+ "After 4 groups we start again with a fish.": "clips/718.mp3",
+ "Turn over two cards. Find a matching pair!": "clips/719.mp3",
+ "Find the dinosaur that matches all the clues. Tap a clue for help!": "clips/720.mp3",
+ "Tap the tiles to turn the stream. Help the duck reach the picnic!": "clips/721.mp3",
+ "Pick snacks to spend all your coins. Fill each spot in the basket!": "clips/722.mp3",
+ "Peppa’s turn.": "clips/723.mp3",
+ "George’s turn.": "clips/724.mp3",
+ "Daddy Pig’s turn.": "clips/725.mp3",
+ "Mummy Pig’s turn.": "clips/726.mp3",
+ "Your turn.": "clips/727.mp3",
+ "Pick a game!": "clips/728.mp3",
+ "Fill the basket with the snacks in the picture. Tap a snack to pack it!": "clips/729.mp3",
+ "Tap a snack in the basket to take it out.": "clips/730.mp3",
+ "Tap the glowing snack!": "clips/731.mp3",
+ "The basket is packed!": "clips/732.mp3",
+ "The duck made it to the picnic!": "clips/733.mp3",
+ "You found a pair!": "clips/734.mp3",
+ "You found the dinosaur!": "clips/735.mp3"
 };
