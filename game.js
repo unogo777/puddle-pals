@@ -9,7 +9,7 @@
  const wait = ms => new Promise(done => setTimeout(done,ms));
  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
  const pick = items => items[Math.floor(Math.random()*items.length)];
- const names = ['Pip','Bean','Posy','Moss'];
+ const names = ['Peppa','George','Daddy Pig','Mummy Pig'];
  const roster = names.map((_,i)=>({name:'',id:i, level:i%2 ? 'big':'little'}));
  const playerName = p => p.name.trim() || names[p.id];
  const players = () => roster.slice(0,count);
@@ -46,25 +46,15 @@
  }
  function setup(){
    change('setup');
-   $('setupTitle').textContent=count===1?'Pick your pal':'Pick your pals';
+   $('setupTitle').textContent=count===1?'Pick your character':'Pick your characters';
    $('players').innerHTML=players().map((p,i)=>
-     '<div class="player p'+p.id+'"><button class="avatar" aria-label="Change player '+(i+1)+' piglet">'+pig(p.id)+icon('swap')+'</button>'+
+     '<div class="player p'+p.id+'"><button class="avatar" aria-label="Player '+(i+1)+', choose character. Current choice: '+names[p.id]+'">'+pig(p.id)+icon('swap')+'</button>'+
      '<label>Player '+(i+1)+'<input maxlength="10" aria-label="Player '+(i+1)+' name" placeholder="'+names[p.id]+'" autocomplete="off" spellcheck="false" value="'+escape(p.name)+'"></label>'+
      '<div class="levels" role="group" aria-label="Player '+(i+1)+' challenge level"><button data-level="little">Age 4</button><button data-level="big">Age 8</button></div></div>').join('');
    all('.player').forEach((row,i)=>{
      const p=roster[i];
      row.querySelector('input').oninput=e=>p.name=e.target.value;
-     row.querySelector('.avatar').onclick=()=>{
-       const other=roster.find(r=>r.id===(p.id+1)%4);
-       [other.id,p.id]=[p.id,other.id];
-       all('.player').forEach((el,j)=>{
-         const n=roster[j].id;
-         el.className='player p'+n;
-         el.querySelector('.avatar').innerHTML=pig(n)+icon('swap');
-         el.querySelector('input').placeholder=names[n];
-       });
-       audio.effect('pop');
-     };
+     row.querySelector('.avatar').onclick=()=>chooseCharacter(i);
      const levels=row.querySelectorAll('.levels button');
      levels.forEach(btn=>{
        pressed(btn,p.level===btn.dataset.level);
@@ -75,6 +65,32 @@
      });
    });
    showMode();
+ }
+ function chooseCharacter(index){
+   const person=roster[index], dlg=$('popup');
+   dlg.innerHTML='<button class="dismiss" aria-label="Close">'+icon('close')+'</button>'+
+     '<h2 id="popupTitle">Who will you be?</h2>'+
+     '<div class="choices">'+names.map((name,id)=>{
+       const slot=players().findIndex(p=>p.id===id);
+       const picked=id===person.id;
+       const label=picked?'Your pick':slot<0?'Choose':'Swap with player '+(slot+1);
+       return '<button class="choose p'+id+'" data-id="'+id+'" aria-pressed="'+picked+'">'+
+         pig(id)+'<strong>'+name+'</strong><small>'+(picked?icon('check'):'')+label+'</small></button>';
+     }).join('')+'</div>';
+   dlg.querySelector('.dismiss').onclick=()=>dlg.close();
+   all('.choose').forEach(button=>button.onclick=()=>{
+     const other=roster.find(p=>p.id===Number(button.dataset.id));
+     // Keep custom names and challenge levels attached to the seats.
+     [other.id,person.id]=[person.id,other.id];
+     dlg.close();
+     const scroll=$('setup').scrollTop;
+     setup();
+     $('setup').scrollTop=scroll;
+     focus(all('.avatar')[index]);
+     audio.effect('pop');
+   });
+   dlg.showModal();
+   focus(dlg.querySelector('[aria-pressed="true"]'));
  }
  function showMode(){
    $('modes').hidden=count===1;
@@ -120,7 +136,7 @@
    dlg.innerHTML='<button class="dismiss" aria-label="Close">'+icon('close')+'</button>'+
     (leave?'<h2 id="popupTitle">Leave the game?</h2><p>Your current game will end.</p><div class="row"><button class="secondary" id="exit">Go home</button><button class="go">Keep playing</button></div>':
     '<h2 id="popupTitle">How to play</h2><div class="guide">'+[
-      'Pick a piglet and a question level for each player. You can give your piglet a name.',
+      'Tap a face to choose Peppa, George, Daddy Pig or Mummy Pig. Pick Age 4 or Age 8 for each player.',
       'Roll the die and count 1, 2 or 3 hops. Solve a challenge to earn a star. Try again if you need a hint!',
       'On a muddy puddle, pop three bubbles from smallest to biggest for a bonus hop.',
       'Race to 18 with equal turns, or team up on one trail. Go solo and try to finish in 9 rolls or fewer.'
@@ -134,7 +150,7 @@
    dlg.querySelector('.go').onclick=dlg.querySelector('.dismiss').onclick=()=>dlg.close();
    dlg.showModal();
  }
- // The outer bends have a little extra room for four piglets sharing a space.
+ // The outer bends have a little extra room for four players sharing a space.
  const route = [[14,69],[27,67],[40,69],[53,71],[66,69],[79,68],
    [89,57],[78,46],[65,45],[52,47],[39,49],[26,48],[13,45],[10,31],
    [23,23],[38,24],[53,22],[68,23],[83,23]];
