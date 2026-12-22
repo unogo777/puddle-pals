@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5dd8fc">
+<meta name="description" content="Race to a picnic or play as a team. A picture board game for 1–4 players, with read-aloud challenges for ages 4 and 8.">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<title>Puddle Pals • Picnic Dash</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+ <defs>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 8h4l6-5v18l-6-5H3z" fill="currentColor" stroke-width="1.5"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 8h4l6-5v18l-6-5H3z" fill="currentColor" stroke-width="1.5"/><path d="m17 10 5 5m-5 0 5-5"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 3v6h6M3 9a9 9 0 1 1 0 6" stroke-width="2.8"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V4q0-1 1-1h5m6 0h5q1 0 1 1v5m0 6v5q0 1-1 1h-5m-6 0H4q-1 0-1-1v-5"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="4.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-7 7 7-7 7" stroke-width="3.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 4q0-3 3-1.5l13 8q2 1.5 0 3l-13 8Q5 23 5 20Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" stroke-width="3.6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" stroke-width="3.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9" fill="currentColor" stroke-width="2.4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 9a9 9 0 0 1 16-3l2 3m0-6v6h-6M21 15A9 9 0 0 1 5 18l-2-3m0 6v-6h6" stroke-width="3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" stroke-width="2.3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="#ffce28" stroke="#db790d" stroke-width="1.4" d="M10.6 3q1.4-3 2.8 0L16 8l5.4.8q2.8.5.7 2.5l-4 4 .9 5.3q.4 2.8-2 1.5l-5-2.5-5 2.5q-2.4 1.3-2-1.5l.9-5.3-4-4q-2.1-2 .7-2.5L8 8z"/><path d="m9 10 2-.4 1.5-4" stroke="#fff5b0" stroke-width="1.8"/></symbol>
+ </defs>
+</svg>
+<main id="world" data-screen="home">
+ <div class="art" aria-hidden="true"></div>
+ <div id="twinkles" aria-hidden="true"></div>
+ <header id="tools">
+  <div class="edge">
+   <button type="button" class="tool" id="back" aria-label="Back" hidden></button>
+   <button type="button" class="tool" id="rules" aria-label="How to play"><svg class="ico"><use href="#i-book"/></svg><span>How to play</span></button>
+  </div>
+  <div class="edge">
+   <button type="button" class="tool" id="sound" aria-label="Mute sound"></button>
+   <button type="button" class="tool" id="expand" aria-label="Full screen"></button>
+  </div>
+ </header>
+ <section id="home" aria-label="Start a game">
+  <h1><img class="logo" src="assets/logo.webp" alt="Puddle Pals – Picnic Dash"></h1>
+  <div class="paper" id="start">
+   <h2>How many players?</h2>
+   <div id="counts" role="group" aria-label="Number of players"></div>
+   <button class="go" id="next"><svg class="ico"><use href="#i-play"/></svg>Let's play!</button>
+  </div>
+ </section>
+ <section id="setup" class="centered" hidden aria-label="Player settings">
+  <div class="paper sheet">
+   <h2 id="setupTitle">Pick your pals</h2>
+   <p>Tap a piglet to swap. Pick a level for each player.</p>
+   <div id="players"></div>
+   <div id="modes" role="group" aria-label="How to play together">
+    <button data-mode="race">Race</button><button data-mode="team">Team up</button>
+   </div>
+   <div id="modeNote"></div>
+   <button id="begin" class="go">Start game <svg class="ico"><use href="#i-arrow"/></svg></button>
+  </div>
+ </section>
+ <section id="game" hidden aria-label="Picnic trail">
+  <div id="scores" aria-label="Stars collected"></div>
+  <div id="trail" role="img" aria-label="Numbered path to the picnic"></div>
+  <div id="dock" class="paper">
+   <div id="actor"></div>
+   <div id="status" aria-live="polite"></div>
+   <button id="roll" class="go"><span class="dice" aria-hidden="true"></span><span id="rollLabel">Roll!</span></button>
+  </div>
+ </section>
+ <section id="finish" class="centered" hidden aria-label="Game results">
+  <img id="picnic" src="assets/picnic.webp" loading="lazy" alt="Pip, Bean, Posy and Moss share fruit and sandwiches under the apple tree.">
+  <div class="paper sheet">
+   <div class="summary">
+    <h2 id="resultTitle"></h2>
+    <p id="resultNote"></p>
+    <div id="tally" class="results"></div>
+   </div>
+   <div class="row">
+    <button class="go" id="again"><svg class="ico"><use href="#i-play"/></svg>Play again</button>
+    <button class="secondary" id="edit">Change players</button>
+   </div>
+  </div>
+ </section>
+</main>
+<dialog id="quiz" aria-labelledby="prompt" class="paper sheet"></dialog>
+<dialog id="popup" aria-labelledby="popupTitle" class="paper sheet"></dialog>
+<div id="fx" aria-hidden="true"></div>
+<script src="speech.js"></script>
+<script src="audio.js"></script>
+<script src="questions.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
