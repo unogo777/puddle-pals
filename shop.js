@@ -21,19 +21,32 @@
  window.PicnicModes=window.PicnicModes||{};
  window.PicnicModes.shop=ctx=>{
    const little=ctx.player.level==='little';
+   const stage=ctx.stage||1;
    const foods=shuffle(snacks).slice(0,4);
-   const costs=little?[1,1,1,1]:shuffle([2,3,4,5,6,7,8,9]).slice(0,4);
-   const size=little?Math.min(5,2+ctx.round):Math.min(5,3+Math.floor(ctx.round/2));
-   const order=shuffle(indices).slice(0,2);
+   const costs=little?shuffle(stage<3?[1,1,1,1]:stage===3?[1,1,2,2]:[1,2,2,3]):
+     shuffle(Array.from({length:stage===1?4:stage===2?6:stage===3?8:stage===4?10:12},(_,i)=>i+1)).slice(0,4);
+   const size=[2,3,3,4,5][stage-1];
+   const picks=shuffle(indices);
+   const order=picks.slice(0,stage===3?3:2);
+   if(stage===2)order.push(picks[0]);
    while(order.length<size)order.push(Math.floor(Math.random()*4));
+   const favourites=stage===4?[picks[0]]:stage===5?picks.slice(0,2):[];
+   const customer=stage===5?ctx.turn%4:stage-1;
+   const names=['Peppa','George','Daddy Pig','Mummy Pig'];
+   const title=stage===5?'Family feast':names[customer]+'’s order';
+   const figure=id=>'<i class="pig family-figure" data-id="'+id+'" aria-hidden="true"></i>';
    const price=items=>items.reduce((sum,i)=>sum+costs[i],0);
    const target=price(order);
    let basket=[],timer,solved=false;
    const root=ctx.root;
+   const request=['Pick 2 snacks','Pick 3 with a pair','Pick 3 different snacks','Pick 4 including','Pick 5 including'][stage-1];
+   const special=favourites.map(i=>'<span class="sh-wish" role="img" aria-label="'+foods[i][0]+'">'+foods[i][1]+'</span>').join('');
    root.innerHTML='<div class="sh-board '+(little?'sh-little':'sh-big')+'">'+
-    '<div class="sh-title"><h3>'+(little?'Pack these snacks':'Spend exactly '+money(target))+'</h3><button class="sh-hint">Hint</button></div>'+
-    '<div class="sh-list"></div><div class="sh-stall">'+foods.map(([name,art],i)=>
-      '<button class="sh-food" data-price="'+costs[i]+'" aria-label="Pack '+name+', '+costs[i]+(little?' coin':' coins')+'">'+art+money(costs[i])+'</button>'
+    '<div class="sh-title"><div class="sh-host">'+figure(customer)+'</div><div class="sh-order"><h3>'+title+'</h3>'+
+      (little?'<div class="sh-list"></div>':'<div class="sh-wants">'+request+special+'</div>')+'</div><button class="sh-hint">Hint</button></div>'+
+    (little?'':'<div class="sh-sum"><div>Spend '+money(target)+'</div><div class="sh-list"></div></div>')+
+    '<div class="sh-stall"><div class="sh-sign"><i class="pig" data-id="3" aria-hidden="true"></i>Mummy’s Shop</div>'+foods.map(([name,art],i)=>
+      '<button class="sh-food" data-price="'+costs[i]+'" aria-label="Pack '+name+', '+costs[i]+(costs[i]===1?' coin':' coins')+'">'+art+money(costs[i])+'</button>'
     ).join('')+'</div><div class="sh-total"></div><div class="sh-bag" aria-label="Basket"></div>'+
     '<div class="sh-tip" aria-live="polite"></div></div>';
    const el=selector=>root.querySelector(selector);
@@ -47,12 +60,18 @@
      }
      return still;
    }
-   function enough(n,coins){
+   // A hint must respect the customer's request as well as the price.
+   function enough(items){
+     const types=new Set(items).size;
+     const n=size-items.length,coins=target-price(items);
+     if(stage===2&&(types>2||types+n<2))return false;
+     if(stage===3&&types!==items.length)return false;
+     if(favourites.filter(i=>!items.includes(i)).length>n)return false;
      if(!n)return coins===0;
      if(coins<n*Math.min(...costs)||coins>n*Math.max(...costs))return false;
-     return costs.some(c=>enough(n-1,coins-c));
+     return indices.some(i=>enough([...items,i]));
    }
-   const fits=i=>basket.length<size&&(little?missing().includes(i):enough(size-basket.length-1,target-price(basket)-costs[i]));
+   const fits=i=>basket.length<size&&(little?missing().includes(i):enough([...basket,i]));
    function clear(){root.querySelectorAll('.sh-lit').forEach(b=>b.classList.remove('sh-lit'))}
    function pack(i){
      if(solved)return;
@@ -83,6 +102,7 @@
        }).join('');
      }else{
        el('.sh-list').textContent=basket.length?basket.map(i=>costs[i]).join(' + ')+' = '+price(basket):'Choose '+size+' snacks';
+       root.querySelectorAll('.sh-wish').forEach((item,i)=>item.classList.toggle('met',basket.includes(favourites[i])));
      }
      el('.sh-total').innerHTML=money(left)+' left <span>·</span> '+basket.length+' / '+size+' packed';
      bag.innerHTML=Array.from({length:size},(_,k)=>k<basket.length?
@@ -93,14 +113,17 @@
        basket.splice(k,1);ctx.sound('step');render();
        (bag.children[k]?.matches('button')?bag.children[k]:tiles[0]).focus({preventScroll:true});
      });
-     if(!left&&!need){
+     if(!left&&!need&&enough(basket)){
        solved=true;
        ctx.sound('correct');
        hint.disabled=true;
        tip.textContent='Perfect! Every coin spent.';
+       el('.sh-host').classList.add('sh-yay');
        timer=setTimeout(()=>ctx.done({stars:1,message:'The basket is packed!'}),650);
-     }else if(!need||left===0||(!little&&!enough(need,left))){
-       tip.textContent='Try a swap. Tap a snack in the basket.';
+     }else if(!need||left===0||(!little&&!enough(basket))){
+       tip.textContent=stage===2&&new Set(basket).size===3?'George needs a pair! Swap a snack.':
+         stage===3&&new Set(basket).size!==basket.length?'Pick different snacks. Try a swap!':
+         favourites.some(i=>!basket.includes(i))?'Remember the favourite! Try a swap.':'Try a swap. Tap a snack in the basket.';
        ctx.say('Tap a snack in the basket to take it out.');
      }else tip.textContent=little?'Tap a snack to pack it.':'Tap to pack. Tap in the basket to take out.';
    }

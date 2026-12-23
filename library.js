@@ -15,25 +15,74 @@
       'On a muddy puddle, pop three bubbles from smallest to biggest for a bonus hop.',
       'Race to 18 with equal turns, or team up on one trail. Go solo and try to finish in 9 rolls or fewer.'
     ]},
-    pairs: {name:'Picnic Pairs',art:pairs,tag:'Match the pictures',goal:'Find all 8 pairs',unit:'pairs found',say:'Turn over two cards. Find a matching pair!',guide:[
-      'Turn over two cards. Look closely at the picnic treats and remember where they are.',
+    pairs: {name:'Peppa’s Pairs',host:0,art:pairs,tag:'Match the pictures',unit:'pairs found',say:'Turn over two cards. Find a matching pair!',guide:[
+      'Turn over two cards. Remember the family faces and what everyone is carrying.',
       'Different pictures flip back over. Try again. Age 4 players can take a peek.',
-      'Each match earns a star. Pass to the next player and find all 8 pairs together.'
+      'Each match earns a star. Pass to the next player and find all the pairs together.'
     ]},
-    dino: {name:'Dino Detective',art:dino,tag:'Follow the clues',goal:'Find the hidden dinosaurs',unit:'dinosaurs found',say:'Find the dinosaur that matches all the clues. Tap a clue for help!',guide:[
+    dino: {name:'George’s Dinos',host:1,art:dino,tag:'Follow the clues',unit:'dinosaurs found',say:'Find the dinosaur that matches all the clues. Tap a clue for help!',guide:[
       'Look at the picture clues. A crossed-out clue means the dinosaur must NOT have that feature.',
       'Tap a clue to rule out dinosaurs. Pick the one that fits every clue.',
       'Each dinosaur earns one star. Take turns solving new mysteries.'
     ]},
-    pond: {name:'Pond Paths',art:pond,tag:'Connect the stream',goal:'Guide the ducks home',unit:'ducks guided',say:'Tap the tiles to turn the stream. Help the duck reach the picnic!',guide:[
+    pond: {name:'Daddy’s Pond',host:2,art:pond,tag:'Connect the stream',unit:'ducks guided',say:'Tap the tiles to turn the stream. Help the duck reach the picnic!',guide:[
       'Tap a tile to turn it. Join the blue water to make a stream from the duck to the picnic.',
       'Follow the water from one tile to the next. Tap the hint button for a helping hand.',
       'Each duck earns one star. Take turns building new streams.'
     ]},
-    shop: {name:'Picnic Shop',art:shop,tag:'Spend your coins',goal:'Pack the picnic baskets',unit:'baskets packed',say:'Pick snacks to spend all your coins. Fill each spot in the basket!',guide:[
-      'Tap snacks to put them in your basket. You can choose the same snack more than once.',
+    shop: {name:'Mummy’s Shop',host:3,art:shop,tag:'Spend your coins',unit:'baskets packed',say:'Pick snacks to spend all your coins. Fill each spot in the basket!',guide:[
+      'Help the Pig family pack their picnic. Tap a snack to put it in your basket. Check the order for special requests.',
       'Fill every spot and spend exactly the coins on your list. Tap a packed snack to take it out.',
       'At Age 4, match the picture list. At Age 8, add the prices. A full basket with no coins left earns a star.'
     ]}
+  };
+  // Every stage is playable immediately. The difficulty of a turn also follows its player's age.
+  const levels={
+    pairs:[
+      ['Meet the Family','Find four pairs of family portraits.',4],
+      ['Picnic Treats','Match four people and two picnic treats.',6],
+      ['Who Packed It?','Match the person and their snack.',8],
+      ['Snack Twins','Everyone has the same two treats. Check both pictures!',8],
+      ['Picnic Mix-Up','Find ten pairs of people and treats.',10]
+    ],
+    dino:[
+      ['George’s Toy','Find the right colour for George.'],
+      ['Peppa’s Patterns','Look at the colours and markings.'],
+      ['Spike Spotter','Count the spikes on each head.'],
+      ['Family Favourites','Check which family member owns each toy.'],
+      ['Mystery Mix','Solve four clues together.']
+    ],
+    pond:[
+      ['First Swim','Join the water to reach the family picnic.'],
+      ['Wiggly Water','Make extra bends and skip spare tiles.'],
+      ['Star Splash','Guide the duck through the gold star.'],
+      ['Double Dip','Visit both stars before the picnic.'],
+      ['Golden Picnic','Collect three stars on a bigger pond.']
+    ],
+    shop:[
+      ['Peppa’s Lunch','Pack two snacks for Peppa.'],
+      ['George’s Doubles','George wants two of the same snack.'],
+      ['Daddy’s Rainbow','Pack three different snacks for Daddy Pig.'],
+      ['Mummy’s Choice','Include Mummy Pig’s favourite in a basket of four.'],
+      ['Family Feast','Pack five snacks, including both family favourites.']
+    ]
+  };
+  for(const [key,stages] of Object.entries(levels)){
+    window.PicnicLibrary[key].stages=stages.map(([name,task,pairs])=>({name,task,pairs}));
+  }
+  window.PicnicPrompt=(key,stage,little)=>{
+    if(key==='pond' && stage>=3)return 'Turn the stream tiles. Help the duck collect every star on the way to the picnic!';
+    if(key==='pairs' && stage>=3)return 'Find two cards with the same person and the same snack!';
+    if(key==='shop'){
+      if(little)return 'Fill the basket with the snacks in the picture. Tap a snack to pack it!';
+      return [
+        'Spend all your coins on two snacks for Peppa.',
+        'Spend all your coins on three snacks. George wants two of the same snack!',
+        'Pick three different snacks for Daddy Pig. Spend all your coins!',
+        'Spend all your coins on four snacks. Include Mummy Pig’s favourite!',
+        'Pack five snacks for the family. Include both favourites and spend all your coins!'
+      ][stage-1];
+    }
+    return window.PicnicLibrary[key].say;
   };
 })();

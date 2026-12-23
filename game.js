@@ -5,14 +5,29 @@
  const audio = window.PuddleAudio;
  const icon = id => '<svg class="ico" aria-hidden="true"><use href="#i-'+id+'"/></svg>';
  const pig = id => '<i class="pig" aria-hidden="true" data-id="'+id+'"></i>';
+ const figure = id => '<i class="pig family-figure" aria-hidden="true" data-id="'+id+'"></i>';
  const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const wait = ms => new Promise(done => setTimeout(done,ms));
  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
  const pick = items => items[Math.floor(Math.random()*items.length)];
  const names = ['Peppa','George','Daddy Pig','Mummy Pig'];
  const library=window.PicnicLibrary;
- let game='dash', miniData, miniIndex=0, discard;
- const goal=()=>game==='pairs'?8:(count===1?4:count===2?6:count*2);
+ let game='dash', stage=1, miniData, miniIndex=0, discard;
+ const mission=()=>library[game].stages?.[stage-1];
+ const goal=()=>mission()?.pairs || (count===1?4:count===2?6:count*2);
+ // Only level completions are saved. The roster and children's names stay in memory.
+ const progressKey='picnic.family.levels.v1';
+ const completed=new Set();
+ try{
+   const saved=JSON.parse(localStorage.getItem(progressKey)||'[]');
+   if(Array.isArray(saved))for(const mark of saved)if(/^(pairs|pond|dino|shop)-[1-5]$/.test(mark))completed.add(mark);
+ }catch{} // Private browsing and local files may block storage.
+ const cleared=(key,n)=>completed.has(key+'-'+n);
+ const nextStage=key=>library[key].stages?.findIndex((_,i)=>!cleared(key,i+1))+1||1;
+ function remember(){
+   completed.add(game+'-'+stage);
+   try{localStorage.setItem(progressKey,JSON.stringify([...completed]))}catch{}
+ }
  const roster = names.map((_,i)=>({name:'',id:i, level:i%2 ? 'big':'little'}));
  const playerName = p => p.name.trim() || names[p.id];
  const players = () => roster.slice(0,count);
@@ -98,8 +113,24 @@
  }
  function showMode(){
    $('modes').hidden=count===1||game!=='dash';
+   $('stagePicker').hidden=game==='dash';
    if(game!=='dash'){
-     $('modeNote').textContent=library[game].goal+(count===1?'':' together')+'! Earn '+goal()+' stars.';
+     const levels=library[game].stages;
+     $('stageButtons').innerHTML=levels.map((s,i)=>{
+       const done=cleared(game,i+1);
+       return '<button type="button" data-stage="'+(i+1)+'" aria-pressed="'+(i+1===stage)+'" aria-label="Level '+(i+1)+', '+s.name+(done?', completed':'')+'">'+(i+1)+(done?icon('star'):'')+'</button>';
+     }).join('');
+     function describe(){
+       $('stageLabel').textContent='Level '+stage+' · '+mission().name;
+       $('modeNote').textContent=mission().task;
+     }
+     all('#stageButtons button').forEach(btn=>btn.onclick=()=>{
+       stage=Number(btn.dataset.stage);
+       all('#stageButtons button').forEach(b=>pressed(b,b===btn));
+       describe();
+       speak(mission().name+'! '+mission().task);
+     });
+     describe();
      return;
    }
    all('#modes button').forEach(b=>pressed(b,style===b.dataset.mode));
@@ -112,19 +143,25 @@
    audio.effect('pop');
  });
  all('#modes button').forEach(btn=>btn.onclick=()=>{style=btn.dataset.mode;showMode()});
- $('games').innerHTML=Object.entries(library).map(([key,item])=>
-   '<button data-game="'+key+'">'+item.art+'<span>'+item.name+'<small>'+item.tag+'</small></span>'+
-    (key==='dash'?'<span class="dashFamily">'+pig(0)+pig(1)+'</span>':'')+'</button>').join('');
  function gallery(){
    change('gallery');
+   $('games').innerHTML=Object.entries(library).map(([key,item])=>{
+     const steps=item.stages, n=steps?.filter((_,i)=>cleared(key,i+1)).length;
+     const art=steps?'<div class="coverArt">'+figure(item.host)+item.art+'</div>':item.art;
+     const badge=steps?'<b class="coverLevel">'+(n?icon('star')+n+' / 5':'5 levels')+'</b>':'';
+     return '<button data-game="'+key+'">'+art+'<span>'+item.name+'<small>'+item.tag+'</small>'+badge+'</span>'+
+       (key==='dash'?'<span class="dashFamily">'+pig(0)+pig(1)+'</span>':'')+'</button>';
+   }).join('');
+   all('#games button').forEach(btn=>btn.onclick=()=>{
+     game=btn.dataset.game;
+     stage=nextStage(game);
+     setup();
+     if(game!=='dash')speak(library[game].name+'. '+mission().name+'! '+mission().task,[library[game].name,mission().name+'! '+mission().task]);
+     focus($('players').querySelector('.avatar'));
+   });
    speak('Pick a game!');
    focus($('games').querySelector('[data-game="'+game+'"]'));
  }
- all('#games button').forEach(btn=>btn.onclick=()=>{
-   game=btn.dataset.game;
-   setup();
-   focus($('players').querySelector('.avatar'));
- });
  $('next').onclick=gallery;
  $('begin').onclick=start;
  $('roll').onclick=roll;
@@ -158,9 +195,9 @@
    const guide=browsing?[
      'Choose 1 to 4 players. Pick a game, then tap a face to choose Peppa, George, Daddy Pig or Mummy Pig.',
      'Pick Age 4 or Age 8 for each player. The levels can be different, even on the same team.',
-     'Roll the die in Picnic Dash, match cards, solve dinosaur clues, connect streams or shop for snacks.',
+     'Choose any of the five levels in each family game. A gold star shows a level you have finished.',
      'Tap the book in a game for its rules. For spoken instructions, turn on sound and tap the round arrow.'
-   ]:library[game].guide;
+   ]:game==='dash'?library[game].guide:['Level '+stage+' · '+mission().task,...library[game].guide];
    dlg.innerHTML='<button class="dismiss" aria-label="Close">'+icon('close')+'</button>'+
     (leave?'<h2 id="popupTitle">Leave the game?</h2><p>Your current game will end.</p><div class="row"><button class="secondary" id="exit">Go home</button><button class="go">Keep playing</button></div>':
     '<h2 id="popupTitle">'+(browsing?'How to play':library[game].name)+'</h2><div class="guide">'+
@@ -249,9 +286,11 @@
    clearPuzzle();
    phase='playing';
    const id=generation, p=actor(), item=library[game];
-   const text=game==='shop'&&p.level==='little'?'Fill the basket with the snacks in the picture. Tap a snack to pack it!':item.say;
+   const text=window.PicnicPrompt(game,stage,p.level==='little');
    const renderStars=()=>$('miniStars').innerHTML=icon('star')+miniIndex+' / '+goal();
    $('miniName').textContent=item.name;
+   $('miniLevel').textContent='Level '+stage+' · '+mission().name;
+   $('mini').dataset.stage=stage;
    $('miniTurn').innerHTML=pig(p.id)+'<span>'+escape(playerName(p))+'</span>’s turn';
    renderStars();
    $('miniHear').hidden=!audio.voiceAvailable();
@@ -268,6 +307,8 @@
      p.stars++;
      renderStars();
      const last=miniIndex===goal(), following=(current+1)%count;
+     if(last)remember();
+     $('starFriend').innerHTML=figure(p.id)+icon('star');
      $('cheer').textContent=message||'Well done!';
      $('prize').hidden=false;
      $('miniStage').inert=true;
@@ -290,7 +331,7 @@
    }
    discard=window.PicnicModes[game]({
      root:$('miniStage'),player:{id:p.id,name:playerName(p),level:p.level},
-     turn:miniIndex,round,count,data:miniData,sound:audio.effect,
+     stage,turn:miniIndex,round,count,data:miniData,sound:audio.effect,
      say:line=>{if(id===generation && phase==='playing')speak(line)},done
    });
    const announcement=playerName(p)+'’s turn.';
@@ -517,12 +558,28 @@
    $('resultTitle').textContent=title;
    $('resultNote').textContent=note;
    $('tally').innerHTML=players().map(p=>score(p,winners.includes(p))).join('');
+   const steps=library[game].stages;
+   $('award').hidden=!steps;
+   $('advance').hidden=true;
+   $('again').className='go';
+   if(steps){
+     const complete=steps.every((_,i)=>cleared(game,i+1));
+     $('award').innerHTML=icon('star')+(complete?'All 5 levels complete!':'Level '+stage+' · '+mission().name);
+     const upcoming=stage<steps.length?stage+1:complete?null:nextStage(game);
+     if(upcoming){
+       $('advance').hidden=false;
+       $('advance').innerHTML='Level '+upcoming+' '+icon('arrow');
+       $('advance').onclick=()=>{stage=upcoming;start()};
+       $('again').className='secondary';
+     }
+   }
    $('again').onclick=start;
    $('edit').onclick=gallery;
    audio.effect('finish');
    burst($('finish').querySelector('h2'));
-   speak(title+' '+note,[winners.length===1 && count>1?'Picnic time!':title]);
-   focus($('again'));
+   if(steps)speak(steps.every((_,i)=>cleared(game,i+1))?'You finished all five levels!':'Level complete!');
+   else speak(title+' '+note,[winners.length===1 && count>1?'Picnic time!':title]);
+   focus($('advance').hidden?$('again'):$('advance'));
  }
  $('quiz').oncancel=e=>{e.preventDefault();if(!$('popup').open)showPopup(true)};
  document.addEventListener('keydown',e=>{
